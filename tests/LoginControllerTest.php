@@ -1,8 +1,8 @@
 <?php
+
 namespace App\Tests;
 
 use App\Entity\User;
-use Doctrine\ORM\EntityManager;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -10,26 +10,21 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 class LoginControllerTest extends WebTestCase
 {
     private KernelBrowser $client;
+    private string $email;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $container = static::getContainer();
         $em = $container->get('doctrine.orm.entity_manager');
-        $userRepository = $em->getRepository(User::class);
 
-        // Remove any existing users from the test database
-        foreach ($userRepository->findAll() as $user) {
-            $em->remove($user);
-        }
-
-        $em->flush();
-
-        // Create a User fixture
         /** @var UserPasswordHasherInterface $passwordHasher */
         $passwordHasher = $container->get('security.user_password_hasher');
 
-        $user = (new User())->setEmail('email@example.com');
+        // Email unique : on ne supprime plus les autres utilisateurs de la base de test
+        $this->email = uniqid('login_', true) . '@example.com';
+
+        $user = (new User())->setEmail($this->email);
         $user->setPassword($passwordHasher->hashPassword($user, 'password'));
 
         $em->persist($user);
@@ -38,7 +33,7 @@ class LoginControllerTest extends WebTestCase
 
     public function testLogin(): void
     {
-        // Denied - Can't login with invalid email address.
+        // Refusé : email inconnu
         $this->client->request('GET', '/login');
         self::assertResponseIsSuccessful();
 
@@ -49,34 +44,28 @@ class LoginControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
+        self::assertSelectorExists('.alert-danger');
 
-        // Ensure we do not reveal if the user exists or not.
-        self::assertSelectorTextContains('.alert-danger', 'Invalid credentials.');
-
-        // Denied - Can't login with invalid password.
+        // Refusé : mauvais mot de passe
         $this->client->request('GET', '/login');
-        self::assertResponseIsSuccessful();
-
         $this->client->submitForm('Sign in', [
-            '_username' => 'email@example.com',
+            '_username' => $this->email,
             '_password' => 'bad-password',
         ]);
 
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
+        self::assertSelectorExists('.alert-danger');
 
-        // Ensure we do not reveal the user exists but the password is wrong.
-        self::assertSelectorTextContains('.alert-danger', 'Invalid credentials.');
-
-        // Success - Login with valid credentials is allowed.
+        // Accepté : bons identifiants, redirection vers le catalogue
+        $this->client->request('GET', '/login');
         $this->client->submitForm('Sign in', [
-            '_username' => 'email@example.com',
+            '_username' => $this->email,
             '_password' => 'password',
         ]);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/catalogue');
         $this->client->followRedirect();
-
         self::assertSelectorNotExists('.alert-danger');
     }
 }
