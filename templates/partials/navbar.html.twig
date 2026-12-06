@@ -1,12 +1,23 @@
-{# templates/_partials/_navbar.html.twig #}
+{# templates/partials/navbar.html.twig #}
 <nav class="bg-gray-900 text-white p-4 shadow-md">
     <div class="container mx-auto flex justify-between items-center">
         <a href="{{ path('app_home') }}" class="text-xl font-bold text-yellow-400">CinéTech</a>
         <div class="space-x-6">
             <a href="{{ path('app_home') }}" class="hover:text-yellow-400">Accueil</a>
             <a href="{{ path('app_movie_index') }}" class="hover:text-yellow-400">Catalogue</a>
-            <a href="{{ path('app_movie_new') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Ajouter un film</a>
-            <a href="{{ path('app_category_index') }}" class="hover:text-yellow-400">Gérer les catégories</a>
+
+            {% if is_granted('ROLE_ADMIN') %}
+                <a href="{{ path('app_movie_new') }}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Ajouter un film</a>
+                <a href="{{ path('app_category_index') }}" class="hover:text-yellow-400">Gérer les catégories</a>
+            {% endif %}
+
+            {% if app.user %}
+                <span class="text-gray-300">{{ app.user.userIdentifier }}</span>
+                <a href="{{ path('app_logout') }}" class="hover:text-yellow-400">Déconnexion</a>
+            {% else %}
+                <a href="{{ path('app_login') }}" class="hover:text-yellow-400">Connexion</a>
+                <a href="{{ path('app_register') }}" class="hover:text-yellow-400">Inscription</a>
+            {% endif %}
         </div>
     </div>
 </nav>
