@@ -11,6 +11,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class MovieController extends AbstractController
 {
@@ -23,6 +24,7 @@ class MovieController extends AbstractController
     }
 
     #[Route('/catalogue/nouveau', name: 'app_movie_new', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function new(Request $request, EntityManagerInterface $em): Response
     {
         $movie = new Movie();
@@ -52,6 +54,7 @@ class MovieController extends AbstractController
     }
 
     #[Route('/catalogue/{id}/modifier', name: 'app_movie_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function edit(Movie $movie, Request $request, EntityManagerInterface $em): Response
     {
         $form = $this->createForm(MovieType::class, $movie);
@@ -78,6 +81,7 @@ class MovieController extends AbstractController
     }
 
     #[Route('/catalogue/{id}/supprimer', name: 'app_movie_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function delete(Movie $movie, Request $request, EntityManagerInterface $em): Response
     {
         $token = $request->getPayload()->getString('_token');
